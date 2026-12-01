@@ -51,7 +51,7 @@ export default function Register() {
           <div className="field"><label>Password</label><input className="input" type="password" name="password" required value={form.password} onChange={handleChange} placeholder="Choose a strong password" /></div>
           
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div className="field"><label>Matric Number</label><input className="input" name="matric" required value={form.matric} onChange={handleChange} placeholder="e.g. 2026/LAW/001" /></div>
+            <div className="field"><label>Matric Number (Optional)</label><input className="input" name="matric" value={form.matric} onChange={handleChange} placeholder="e.g. 2026/LAW/001" /></div>
             <div className="field"><label>Phone Number</label><input className="input" type="tel" name="phone" required value={form.phone} onChange={handleChange} placeholder="+234..." /></div>
           </div>
 
