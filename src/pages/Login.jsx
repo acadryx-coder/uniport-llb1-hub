@@ -60,7 +60,7 @@ function WhatsAppButton({ contact, className = '' }) {
 
 export default function Login() {
   useDocumentTitle('Sign in')
-  const { user, signIn } = useAuth()
+  const { user, loading, signIn } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -71,6 +71,10 @@ export default function Login() {
 
   const [target] = useState(() => location.state?.from || peekPendingRedirect() || '/')
   const context = describeTarget(target)
+
+  if (loading) {
+    return <div className="login-wrap"><div className="empty">Loading…</div></div>
+  }
 
   if (user) {
     consumePendingRedirect()
