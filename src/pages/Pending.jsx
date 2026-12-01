@@ -1,34 +1,37 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth.js'
 import { supabase } from '../lib/supabase.js'
 import { useDocumentTitle } from '../lib/storage.js'
 
 export default function Pending() {
   useDocumentTitle('Pending Approval')
-  const { user, signOut } = useAuth()
+  const { user, loading, signOut } = useAuth()
   const navigate = useNavigate()
-  const [checking, setChecking] = useState(true)
 
-  // Poll Supabase every 5 seconds to see if admin approved the user
   useEffect(() => {
+    // WAIT for auth to finish loading before making any decisions
+    if (loading) return 
+    
     if (!user) { navigate('/login'); return }
+    if (user.approved) { navigate('/'); return }
 
     const interval = setInterval(async () => {
       const { data } = await supabase.from('profiles').select('approved').eq('id', user.id).single()
       if (data && data.approved) {
-        window.location.reload() // Reload to trigger ProtectedRoute success
+        window.location.reload()
       }
     }, 5000)
 
-    setChecking(false)
     return () => clearInterval(interval)
-  }, [user, navigate])
+  }, [user, loading, navigate])
+
+  if (loading || !user) {
+    return <div className="login-wrap"><div className="empty">Loading…</div></div>
+  }
 
   const waText = `Hello Simeon, I just registered on the LLB 1 Hub. My name is ${user?.name || user?.email} (Matric: ${user?.matric || 'N/A'}). Please approve my account. Happy New Month!`
   const waLink = `https://wa.me/2347062605368?text=${encodeURIComponent(waText)}`
-
-  if (checking) return null
 
   return (
     <div className="login-wrap">
@@ -53,9 +56,7 @@ export default function Pending() {
           Message Simeon to Approve
         </a>
 
-        <button onClick={signOut} className="btn ghost" style={{ width: '100%' }}>
-          Sign Out
-        </button>
+        <button onClick={signOut} className="btn ghost" style={{ width: '100%' }}>Sign Out</button>
       </div>
     </div>
   )

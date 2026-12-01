@@ -6,12 +6,7 @@ import { useDocumentTitle } from '../lib/storage.js'
 export default function Register() {
   useDocumentTitle('Register')
   const navigate = useNavigate()
-  const { user } = useAuth()
-  // If they are already logged in, redirect them appropriately
-  if (user) {
-    return <Navigate to={user.approved ? '/' : '/pending'} replace />
-  }
-
+  const { user, loading } = useAuth()
   const [form, setForm] = useState({ fullName: '', email: '', password: '', matric: '', phone: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,20 +18,28 @@ export default function Register() {
     setError('')
     setBusy(true)
     try {
-      await signUp({
+      const data = await signUp({
         email: form.email,
         password: form.password,
         fullName: form.fullName,
         matric: form.matric,
         phone: form.phone
       })
-      // Redirect to pending page
-      navigate('/pending')
+      
+      if (data.session) {
+        navigate('/pending')
+      } else {
+        setError("Registration successful! Check your email inbox to confirm your account, then return here to log in.")
+        setBusy(false)
+      }
     } catch (err) {
       setError(err.message || 'Registration failed.')
       setBusy(false)
     }
   }
+
+  if (loading) return <div className="login-wrap"><div className="empty">Loading…</div></div>
+  if (user) return <Navigate to={user.approved ? '/' : '/pending'} replace />
 
   return (
     <div className="login-wrap">
@@ -67,7 +70,7 @@ export default function Register() {
         </form>
 
         <div style={{ textAlign: 'center', marginTop: 20, fontSize: '0.85rem', color: 'var(--mute)' }}>
-          Already have an account? <Link to="/login" style={{ fontWeight: 600 }}>Sign in</Link>
+          Already have an account? <Link to="/login" style={{ fontWeight: 600, color: 'var(--acc)' }}>Sign in</Link>
         </div>
       </div>
     </div>
