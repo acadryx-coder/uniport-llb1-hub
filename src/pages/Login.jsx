@@ -74,6 +74,7 @@ export default function Login() {
 
   if (user) {
     consumePendingRedirect()
+    if (!user.approved) return <Navigate to="/pending" replace />
     return <Navigate to={target} replace />
   }
 

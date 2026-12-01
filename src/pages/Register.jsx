@@ -1,11 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { signUp } from '../lib/auth.js'
+import { Link, useNavigate, Navigate } from 'react-router-dom'
+import { useAuth, signUp } from '../lib/auth.js'
 import { useDocumentTitle } from '../lib/storage.js'
 
 export default function Register() {
   useDocumentTitle('Register')
   const navigate = useNavigate()
+  const { user } = useAuth()
+  // If they are already logged in, redirect them appropriately
+  if (user) {
+    return <Navigate to={user.approved ? '/' : '/pending'} replace />
+  }
+
   const [form, setForm] = useState({ fullName: '', email: '', password: '', matric: '', phone: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
