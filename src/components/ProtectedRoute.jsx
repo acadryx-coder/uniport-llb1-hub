@@ -5,7 +5,6 @@ export default function ProtectedRoute() {
   const { user, loading } = useAuth()
   const location = useLocation()
 
-  // 1. Wait for Supabase to finish checking the session
   if (loading) {
     return (
       <div className="view" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', opacity: 0.5 }}>
@@ -14,13 +13,21 @@ export default function ProtectedRoute() {
     )
   }
 
-  // 2. If no user after loading, redirect to login
   if (!user) {
     const target = location.pathname + location.search
     setPendingRedirect(target)
     return <Navigate to="/login" replace state={{ from: target }} />
   }
 
-  // 3. Otherwise, render the app
+  // If they are logged in, but NOT approved, force them to /pending
+  if (!user.approved && location.pathname !== '/pending') {
+    return <Navigate to="/pending" replace />
+  }
+
+  // If they are approved, but somehow on /pending, send them home
+  if (user.approved && location.pathname === '/pending') {
+    return <Navigate to="/" replace />
+  }
+
   return <Outlet />
 }

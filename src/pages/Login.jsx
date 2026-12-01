@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useAuth, consumePendingRedirect, peekPendingRedirect, REP_CONTACTS, WHATSAPP_ICON_PATH } from '../lib/auth.js'
 import { findCourse, findResource, findNotice, findPoll } from '../data/seed.js'
 import { useDocumentTitle } from '../lib/storage.js'
@@ -98,6 +98,8 @@ export default function Login() {
           <div className="login-reps-title">Don't have a code?</div>
           {REP_CONTACTS.map((c, i) => <WhatsAppButton key={c.role} contact={c} className={i > 0 ? 'secondary' : ''} />)}
         </div>
+
+        <div style={{ textAlign: 'center', marginTop: 20, fontSize: '0.85rem', color: 'var(--mute)' }}>New to the hub? <a  style={{ fontWeight: 600, color: 'var(--acc)' }}>Register here</Link></div>
 
         <div className="login-legal">
           <strong>Private hub.</strong> LLB 1 Hub belongs solely to LLB 1, Faculty of Law, UNIPORT.
