@@ -1,33 +1,58 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom'
-import { useAuth, consumePendingRedirect, peekPendingRedirect, REP_CONTACTS, WHATSAPP_ICON_PATH } from '../lib/auth.js'
+import {
+  useAuth, signIn, consumePendingRedirect, peekPendingRedirect,
+  REP_CONTACTS, WHATSAPP_ICON_PATH
+} from '../lib/auth.js'
 import { findCourse, findResource, findNotice, findPoll } from '../data/seed.js'
 import { useDocumentTitle } from '../lib/storage.js'
 
 function describeTarget(path) {
-  if (!path || path === '/') return { headline: 'the LLB 1 Hub', detail: 'your dashboard for lectures, materials, and class decisions.' }
-  if (path === '/timetable') return { headline: 'the lecture timetable', detail: "the full week's schedule." }
-  if (path === '/materials') return { headline: 'the materials library', detail: 'notes, textbooks, and past questions.' }
+  if (!path || path === '/') {
+    return { headline: 'the LLB 1 Hub', detail: 'your dashboard for lectures, materials, deadlines and class decisions — in one place.' }
+  }
+  if (path === '/timetable') return { headline: 'the lecture timetable', detail: "the full week's schedule with course codes, times and venues." }
+  if (path === '/materials') return { headline: 'the materials library', detail: 'notes, textbooks, statutes and past questions for every LLB 1 course.' }
+
   let m = path.match(/^\/materials\/([^/]+)\/([^/]+)$/)
   if (m) {
     const found = findResource(m[1], m[2])
-    if (found) return { headline: `the ${found.resource.type.toLowerCase()} — ${found.resource.name}`, detail: `under ${found.course.code}.` }
+    if (found) {
+      return {
+        headline: `the ${found.resource.type.toLowerCase()} — ${found.resource.name}`,
+        detail: `a ${found.resource.type.toLowerCase()} under ${found.course.code} (${found.course.title}).`
+      }
+    }
   }
   m = path.match(/^\/materials\/([^/]+)$/)
   if (m) {
     const course = findCourse(m[1])
-    if (course) return { headline: `the ${course.code} materials`, detail: `${course.title}.` }
+    if (course) return { headline: `the ${course.code} materials`, detail: `${course.title} — notes, statutes and past questions.` }
   }
-  if (path === '/notices') return { headline: 'the notice board', detail: 'announcements from the course rep.' }
+  if (path === '/notices') return { headline: 'the notice board', detail: 'announcements from the course rep and the faculty.' }
+  m = path.match(/^\/notices\/([^/]+)$/)
+  if (m) {
+    const notice = findNotice(m[1])
+    if (notice) return { headline: `the notice — ${notice.title}`, detail: 'posted on the LLB 1 notice board.' }
+  }
   if (path === '/vote') return { headline: 'class polls', detail: 'where the class decides together.' }
-  return { headline: 'the LLB 1 Hub', detail: 'the course hub for LLB 1.' }
+  m = path.match(/^\/vote\/([^/]+)$/)
+  if (m) {
+    const poll = findPoll(m[1])
+    if (poll) return { headline: `the poll — ${poll.question}`, detail: 'a class decision, still open for votes.' }
+  }
+  if (path === '/tools') return { headline: 'the student tools', detail: 'CGPA calculator and deadline tracker.' }
+  if (path === '/contacts') return { headline: 'class contacts', detail: 'executives, faculty offices and class links.' }
+
+  return { headline: 'the LLB 1 Hub', detail: 'the course hub for LLB 1, University of Port Harcourt.' }
 }
 
 function WhatsAppButton({ contact, className = '' }) {
-  const text = `Hi ${contact.name}, I need login details for the LLB 1 Hub. My name is ____.`
+  const text = `Hi ${contact.name}, I need login details for the LLB 1 Hub. My name is ____ (add your full name).`
+  const href = `https://wa.me/${contact.phone}?text=${encodeURIComponent(text)}`
   return (
-    <a href={`https://wa.me/${contact.phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={`rep-btn ${className}`}>
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d={WHATSAPP_ICON_PATH} /></svg>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`rep-btn ${className}`}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WHATSAPP_ICON_PATH} /></svg>
       Message {contact.role}
     </a>
   )
@@ -61,8 +86,12 @@ export default function Login() {
       consumePendingRedirect()
       navigate(target, { replace: true })
     } catch (err) {
-      setError(err.message || 'Sign in failed.')
-      setBusy(false)
+      if (err.message === 'PENDING_APPROVAL') {
+        navigate('/pending')
+      } else {
+        setError(err.message || 'Sign in failed.')
+        setBusy(false)
+      }
     }
   }
 
@@ -86,7 +115,7 @@ export default function Login() {
             <input type="email" className="input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </div>
           <div className="field">
-            <label>Access code</label>
+            <label>Password</label>
             <input type="password" className="input" placeholder="Your password" value={code} onChange={(e) => setCode(e.target.value)} required />
           </div>
           <button type="submit" className="btn" style={{ width: '100%', marginTop: 4 }} disabled={busy}>
@@ -94,15 +123,17 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="login-reps">
-          <div className="login-reps-title">Don't have a code?</div>
+        <div style={{ textAlign: 'center', marginTop: 20, fontSize: '0.85rem', color: 'var(--mute)' }}>
+          New to the hub? <Link to="/register" style={{ fontWeight: 600, color: 'var(--acc)', textDecoration: 'none' }}>Register here</Link>
+        </div>
+
+        <div className="login-reps" style={{ marginTop: 20 }}>
+          <div className="login-reps-title">Don't have an account?</div>
           {REP_CONTACTS.map((c, i) => <WhatsAppButton key={c.role} contact={c} className={i > 0 ? 'secondary' : ''} />)}
         </div>
 
-        <div style={{ textAlign: 'center', marginTop: 20, fontSize: '0.85rem', color: 'var(--mute)' }}>New to the hub? <a  style={{ fontWeight: 600, color: 'var(--acc)' }}>Register here</Link></div>
-
-        <div className="login-legal">
-          <strong>Private hub.</strong> LLB 1 Hub belongs solely to LLB 1, Faculty of Law, UNIPORT.
+        <div className="login-legal" style={{ marginTop: 20 }}>
+          <strong>Private hub.</strong> LLB 1 Hub belongs solely to LLB 1, Faculty of Law, University of Port Harcourt.
         </div>
       </div>
     </div>
